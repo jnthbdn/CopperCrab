@@ -428,12 +428,24 @@ fn aperture_to_primitive(
             rotation: 0.0,
         })),
 
-        Aperture::Obround(_rectangular) => {
-            log::warn!(
-                "{}",
-                t!("gerber.warn.aperture_unsupported", function = "Obround")
-            );
-            None
+        Aperture::Obround(rectangular) => {
+            let (w, h) = (rectangular.x, rectangular.y);
+
+            if (w - h).abs() < f64::EPSILON {
+                Some(Primitive::Circle(Circle {
+                    center: position.clone(),
+                    diameter: w,
+                }))
+            } else {
+                let half_len = (w - h).abs() / 2.0;
+                let (dx, dy) = if w > h { (half_len, 0.0) } else { (0.0, half_len) };
+
+                Some(Primitive::Segment(Segment {
+                    start: Point2d::new(position.x - dx, position.y - dy),
+                    end: Point2d::new(position.x + dx, position.y + dy),
+                    width: w.min(h),
+                }))
+            }
         }
 
         Aperture::Polygon(_polygon) => {
